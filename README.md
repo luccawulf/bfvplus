@@ -1,4 +1,4 @@
-# bfvplus 0.6 — for Battlefield Vietnam v1.21
+# bfvplus 0.6.1 — for Battlefield Vietnam v1.21
 
 A small `dinput8.dll` mod for **Battlefield Vietnam v1.21**. Five features:
 
@@ -16,6 +16,15 @@ A small `dinput8.dll` mod for **Battlefield Vietnam v1.21**. Five features:
 
 Inspired by uuuzbf/bf42plus.
 
+## What's new in 0.6.1
+
+- **Works with 4 GB-patched exes.** On a `BfVietnam.exe` with the large-address
+  (4 GB) patch, especially one that also moves memory above 2 GB, bfvplus could
+  skip its mouse hooks: the sensitivity fixes did nothing and the replay
+  recorder took 1-3 samples a second instead of 30. bfvplus now accepts every
+  address Windows gives the game; an unpatched exe behaves exactly as before.
+  `logs\bfvplus.log` now says whether the mouse hooks went on.
+
 ## What's new in 0.6
 
 - **Keyhash changer.** Set `[keyhash] override` in `bfvplus.ini` (or drop a
@@ -29,7 +38,7 @@ Inspired by uuuzbf/bf42plus.
 
 ## Install
 
-1. Download `bfvplus-0.6.zip` from the [Releases](../../releases) page.
+1. Download `bfvplus-0.6.1.zip` from the [Releases](../../releases) page.
 2. Extract `dinput8.dll` and `bfvplus.ini` into your BFV folder (the one
    containing `BfVietnam.exe`).
 3. Start the game.
@@ -335,6 +344,11 @@ directory. Restart the game after editing.
 Check `recordReplays = on` under `[replay]`, then look in `logs\bfvplus.log`
 for a line saying why the recorder switched off. Under `Program Files`, look in
 `%LOCALAPPDATA%\VirtualStore` (see section 5).
+
+**The sensitivity fixes do nothing, or replays play back choppy.**
+Look for the `input:` lines in `logs\bfvplus.log`: `mouse hooks on` means the
+hooks work. Before 0.6.1 a 4 GB-patched `BfVietnam.exe` could stop them
+without a word; update to 0.6.1.
 
 **The keyhash changer does nothing.**
 Check `logs\bfvplus_keyhash.log`: it says whether an override was read, whether
