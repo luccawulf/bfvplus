@@ -6,7 +6,8 @@
 #include <string>
 
 namespace seh {
-bool ptrSane(uintptr_t p);                                     // 0x10000 .. 0x7FF00000
+bool ptrSane(uintptr_t p);                                     // 0x10000 .. userUpper()
+uintptr_t userUpper();   // 0x7FF00000 for a plain exe; 0xFFF00000 for a large-address-aware one (addr_range.h)
 bool read(uintptr_t addr, void* dst, size_t n);
 uint32_t u32(uintptr_t addr, bool* ok = nullptr);              // 0 on a fault
 uint16_t u16(uintptr_t addr, bool* ok = nullptr);

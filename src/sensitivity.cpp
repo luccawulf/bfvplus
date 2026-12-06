@@ -53,6 +53,8 @@
 #include "replay.h"
 #include "replay_probe.h"
 #include "replay_settings.h"
+#include "seh_read.h"
+#include "plus_log.h"
 
 #include <cmath>
 #include <cstdint>
@@ -141,8 +143,7 @@ static void* s_landSeaControls = nullptr;
 
 static bool ptrSane(const void* p)
 {
-    uintptr_t v = (uintptr_t)p;
-    return v >= 0x00010000 && v < 0x7FF00000;
+    return seh::ptrSane((uintptr_t)p);
 }
 
 // Read one virtual function pointer out of an object's vtable.
@@ -467,13 +468,19 @@ static HRESULT WINAPI hook_CreateDevice(void* self, const GUID* rguid,
         s_realGetDeviceData = (GetDeviceData_t)
             patchSlot(*dev, VSLOT_GetDeviceData, (void*)&hook_GetDeviceData);
         s_deviceHooked = (s_realGetDeviceState != nullptr);
+        plusLog("input: mouse hooks %s (device %08X)", s_deviceHooked ? "on" : "FAILED", (unsigned)(uintptr_t)*dev);
     }
     return hr;
 }
 
 void installSensitivityHooks(void* dinput8)
 {
-    if (!ptrSane(dinput8)) return;
+    if (!ptrSane(dinput8)) {
+        // The mouse hooks are also the replay recorder's 30 Hz clock: say so instead of failing quietly.
+        plusLog("input: DirectInput at %08X is outside %08X; no mouse hooks (sensitivity, replay clock)",
+            (unsigned)(uintptr_t)dinput8, (unsigned)seh::userUpper());
+        return;
+    }
     if (s_realCreateDevice) return;               // already installed
 
     // Only meaningful inside BfVietnam.exe at its expected base.
@@ -481,4 +488,6 @@ void installSensitivityHooks(void* dinput8)
 
     s_realCreateDevice = (CreateDevice_t)
         patchSlot(dinput8, VSLOT_CreateDevice, (void*)&hook_CreateDevice);
+    plusLog("input: DirectInput at %08X (user addresses below %08X); CreateDevice hook %s",
+        (unsigned)(uintptr_t)dinput8, (unsigned)seh::userUpper(), s_realCreateDevice ? "on" : "FAILED");
 }

@@ -49,6 +49,7 @@
 #include "bfv_addresses.h"
 #include "plus_log.h"
 #include "replay_probe.h"
+#include "seh_read.h"
 
 namespace {
 
@@ -96,7 +97,7 @@ void outFlush()
     if (g_out) std::fflush(g_out);
 }
 
-bool ptrSane(uintptr_t p) { return p >= 0x00010000 && p < 0x7FF00000; }
+bool ptrSane(uintptr_t p) { return seh::ptrSane(p); }
 bool inImage(uintptr_t p) { return p >= 0x00400000 && p < 0x01400000; }
 
 // ---- SEH helpers: no C++ objects in these ------------------------------------------------
@@ -420,7 +421,7 @@ void dumpScore(double t)
         int n = 0;
         uint8_t* addr = (uint8_t*)0x00010000;
         MEMORY_BASIC_INFORMATION mbi;
-        while (addr < (uint8_t*)0x7FFE0000 && n < 16) {
+        while (addr < (uint8_t*)seh::userUpper() && n < 16) {
             if (VirtualQuery(addr, &mbi, sizeof(mbi)) != sizeof(mbi)) break;
             uint8_t* next = (uint8_t*)mbi.BaseAddress + mbi.RegionSize;
             if (mbi.State == MEM_COMMIT && mbi.RegionSize >= 8 && !(mbi.Protect & PAGE_GUARD)

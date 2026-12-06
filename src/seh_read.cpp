@@ -3,10 +3,23 @@
 #include <windows.h>
 #include <cstring>
 #include "seh_read.h"
+#include "addr_range.h"
 
 namespace seh {
 
-bool ptrSane(uintptr_t p) { return p >= 0x00010000 && p < 0x7FF00000; }
+uintptr_t userUpper()
+{
+    // Asked once: the top of this process's user space, which is past 2 GB only when the exe carries the
+    // large-address flag (the 4 GB patch, which .mem4gb builds on).
+    static const uintptr_t upper = [] {
+        SYSTEM_INFO si{};
+        GetSystemInfo(&si);
+        return (uintptr_t)addr::upperBound((uint64_t)(uintptr_t)si.lpMaximumApplicationAddress);
+    }();
+    return upper;
+}
+
+bool ptrSane(uintptr_t p) { return addr::plausible(p, userUpper()); }
 
 static bool inImage(uintptr_t p) { return p >= 0x00400000 && p < 0x01400000; }
 

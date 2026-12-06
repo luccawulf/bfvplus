@@ -21,6 +21,7 @@
 #include "replay_probe.h"
 #include "replay_settings.h"
 #include "keyhash.h"
+#include "seh_read.h"
 
 bool g_captureEnabled = true;
 bool g_dumpObjects = true;          // [capture] dumpObjects (default on)
@@ -436,14 +437,14 @@ static bool readSsoName(const void* strObj, char* out, size_t cap)
 // A template's name SSO is at template+0xC for most classes, +0x2C for a few.
 static bool readTemplateName(const void* tmpl, char* out, size_t cap)
 {
-    if ((uintptr_t)tmpl < 0x00010000 || (uintptr_t)tmpl >= 0x7FF00000) return false;
+    if (!seh::ptrSane((uintptr_t)tmpl)) return false;
     const uint8_t* t = (const uint8_t*)tmpl;
     if (readSsoName(t + 0x0C, out, cap)) return true;
     if (readSsoName(t + 0x2C, out, cap)) return true;
     return false;
 }
 
-static bool ptrSane(uintptr_t p) { return p >= 0x00010000 && p < 0x7FF00000; }
+static bool ptrSane(uintptr_t p) { return seh::ptrSane(p); }
 
 // In-order RB-tree successor (MSVC _Tree style; the header node is the nil sentinel).
 // SEH-guarded; returns header on past-the-end or any bad read.
@@ -596,7 +597,7 @@ void dumpLiveObjects()
 
     int total = 0;
     uint8_t* addr = (uint8_t*)0x00010000;
-    uint8_t* limit = (uint8_t*)0x7FFE0000;
+    uint8_t* limit = (uint8_t*)seh::userUpper();
     MEMORY_BASIC_INFORMATION mbi;
     while (addr < limit) {
         if (VirtualQuery(addr, &mbi, sizeof(mbi)) != sizeof(mbi)) break;
